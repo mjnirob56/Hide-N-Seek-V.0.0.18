@@ -427,7 +427,11 @@ function genEnv(){try{if(!envWanted()){if(scene)scene.environment=null;return}if
 const GT=new URLSearchParams(location.search).get('glbtest');
 const SOLDIER='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb';
 const GLTF_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',SKEL_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js',DRACO_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js',MESHOPT_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js',ZSTD_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/zstddec.js',KTX2_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/KTX2Loader.js';
-const BASIS='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/basis/';
+const BASIS_JS='https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/basis/basis_transcoder.js',BASIS_WASM='https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/basis/basis_transcoder.wasm';
+let BT=null;
+async function basisInit(){if(BT)return BT;GLB.set('Loading texture decoder...');if(!await loadScr(BASIS_JS)||typeof BASIS!=='function')throw new Error('texture decoder could not be downloaded');const r=await fetch(BASIS_WASM);if(!r.ok)throw new Error('texture decoder file HTTP '+r.status);const wasm=await r.arrayBuffer();BT=await new Promise((res,rej)=>{try{BASIS({wasmBinary:wasm}).then(m=>{m.initializeBasis();res(m)},rej)}catch(e){rej(e)}});return BT}
+async function decodeKTX2(buf){const M=await basisInit();const f=new M.KTX2File(new Uint8Array(buf));try{if(!f.isValid())throw new Error('invalid KTX2 file');const w=f.getWidth(),h=f.getHeight();if(!f.startTranscoding())throw new Error('startTranscoding failed');const n=f.getImageTranscodedSizeInBytes(0,0,0,13),out=new Uint8Array(n);if(!f.transcodeImage(out,0,0,0,13,0,-1,-1))throw new Error('transcodeImage failed');const t=new THREE.DataTexture(out,w,h,THREE.RGBAFormat),pot=x=>(x&(x-1))===0;t.generateMipmaps=pot(w)&&pot(h);t.minFilter=t.generateMipmaps?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t}finally{try{f.close();f.delete()}catch(e){}}}
+class MiniKTX2{detectSupport(){return this}setTranscoderPath(){return this}load(url,ok,prog,err){fetch(url).then(r=>r.arrayBuffer()).then(decodeKTX2).then(ok,e=>{if(err)err(new Error('KTX2 texture decode failed: '+((e&&e.message)||e)))})}}
 // GLB-DIAG-START
 async function glbFetch(url){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);let r;try{r=await fetch(url,{signal:ac.signal,cache:'no-cache'})}catch(e){clearTimeout(to);throw new Error(e&&e.name=='AbortError'?'timeout (60s) while downloading '+url:'network error while downloading '+url+' ('+((e&&e.message)||e)+')')}
 if(!r.ok){clearTimeout(to);throw new Error('HTTP '+r.status+' for '+url+(r.status==404?' (file not found: upload it next to game.html)':''))}
@@ -455,9 +459,9 @@ const GLB={ready:false,done:false,gl:{},p:null,status:'',info:{},err:[],notes:[]
 init(){if(GLB.p)return GLB.p;GLB.done=false;GLB.err=[];GLB.notes=[];GLB.info={};GLB.p=(async()=>{try{
 if(S.glb===0){GLB.set('3D character files are turned off in Settings');return GLB.fin()}
 GLB.set('Loading 3D character support...');const a=await loadScr(GLTF_URL),b=await loadScr(SKEL_URL);if(!a||!b||!THREE.GLTFLoader||!THREE.SkeletonUtils){GLB.err.push('3D loader libraries could not be downloaded (internet/CDN problem)');return GLB.fin()}
-await loadScr(DRACO_URL);await loadScr(MESHOPT_URL);await loadScr(ZSTD_URL);await loadScr(KTX2_URL);
+await loadScr(DRACO_URL);await loadScr(MESHOPT_URL);
 const ld=new THREE.GLTFLoader(),sup=new Set(['KHR_materials_unlit','KHR_materials_pbrSpecularGlossiness','KHR_texture_transform','KHR_lights_punctual','KHR_materials_clearcoat','KHR_materials_transmission','KHR_materials_ior','KHR_materials_specular','KHR_mesh_quantization','KHR_texture_basisu','EXT_texture_webp']);
-try{if(THREE.KTX2Loader&&ren){const kx=new THREE.KTX2Loader();kx.setTranscoderPath(BASIS);kx.detectSupport(ren);ld.setKTX2Loader(kx);sup.add('KHR_texture_basisu')}}catch(e){console.log('KTX2 setup failed',e)}
+try{ld.setKTX2Loader(new MiniKTX2());sup.add('KHR_texture_basisu')}catch(e){console.log('KTX2 setup failed',e)}
 try{if(THREE.DRACOLoader){const dl=new THREE.DRACOLoader();dl.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/');ld.setDRACOLoader(dl);sup.add('KHR_draco_mesh_compression')}}catch(e){}
 try{if(window.MeshoptDecoder&&ld.setMeshoptDecoder){ld.setMeshoptDecoder(window.MeshoptDecoder);sup.add('EXT_meshopt_compression')}}catch(e){}
 const names=GT?{boy:SOLDIER,girl:SOLDIER}:{boy:'char_boy.glb',girl:'char_girl.glb'};

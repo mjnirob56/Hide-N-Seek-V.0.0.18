@@ -466,7 +466,7 @@ try{if(THREE.DRACOLoader){const dl=new THREE.DRACOLoader();dl.setDecoderPath('ht
 try{if(window.MeshoptDecoder&&ld.setMeshoptDecoder){ld.setMeshoptDecoder(window.MeshoptDecoder);sup.add('EXT_meshopt_compression')}}catch(e){}
 const names=GT?{boy:SOLDIER,girl:SOLDIER}:{boy:'char_boy.glb',girl:'char_girl.glb'};
 for(const k in names){const nm=names[k],url=GT?nm:new URL(nm,location.href).href;try{GLB.set('Downloading '+nm+'...');const buf=await glbFetch(url);const meta=glbInspect(buf,nm,sup);GLB.set('Reading '+nm+' ('+Math.round(buf.byteLength/1024)+' KB)...');
-const base=url.substring(0,url.lastIndexOf('/')+1);let g;try{g=await glbParse(ld,buf,base,25000)}catch(e1){if(/ktx2|basis|texture|image|transcod|webp|decod|timeout/i.test(e1.message)){GLB.set('Texture decoding failed, retrying '+nm+' without textures...');g=await glbParse(ld,glbStripTextures(buf),base,25000);GLB.notes.push(nm+': textures could not be decoded ('+e1.message+'); model loaded WITHOUT textures')}else throw e1}GLB.gl[k]=prepGLB(g);GLB.info[k]='['+GLB.gl[k].how+'; scale '+Math.round(GLB.gl[k].scale*1000)/1000+'; animation unit fixes: '+GLB.gl[k].fixed+'; materials: '+GLB.gl[k].mats.join('/')+'] '+meta.anims+' animations ['+(Object.keys(GLB.gl[k].clips).join(',')||'none matched')+']'}catch(e){GLB.err.push(nm+': '+((e&&e.message)||e))}}
+const base=url.substring(0,url.lastIndexOf('/')+1);let g;try{g=await glbParse(ld,buf,base,25000)}catch(e1){if(/ktx2|basis|texture|image|transcod|webp|decod|timeout/i.test(e1.message)){GLB.set('Texture decoding failed, retrying '+nm+' without textures...');g=await glbParse(ld,glbStripTextures(buf),base,25000);GLB.notes.push(nm+': textures could not be decoded ('+e1.message+'); model loaded WITHOUT textures')}else throw e1}GLB.gl[k]=prepGLB(g);GLB.info[k]='['+GLB.gl[k].how+'; scale '+Math.round(GLB.gl[k].scale*1000)/1000+'; animation unit fixes: '+GLB.gl[k].fixed+'; materials: '+GLB.gl[k].mats.join('/')+'] '+meta.anims+' animations ['+(Object.keys(GLB.gl[k].clips).join(',')||'none matched')+'] clips in file: '+GLB.gl[k].names.join('/')}catch(e){GLB.err.push(nm+': '+((e&&e.message)||e))}}
 }catch(e){GLB.err.push('internal error: '+((e&&e.message)||e))}return GLB.fin()})();return GLB.p},
 fin(){GLB.ready=Object.keys(GLB.gl).length>0;GLB.done=true;if(S.glb===0&&!GLB.err.length){glbWarn('');return GLB.ready}
 if(GLB.ready){GLB.set('3D characters OK: '+Object.keys(GLB.gl).map(k=>k+' '+GLB.info[k]).join(' | ')+(GLB.err.length?' | note: '+GLB.err.join(' ; ')+' (the loaded model is used for everyone)':'')+(GLB.notes.length?' | WARNING: '+GLB.notes.join(' ; '):''));glbWarn(GLB.err.concat(GLB.notes).join(' | '))}
@@ -484,11 +484,11 @@ function glbFixClips(an,hb){let fixed=0;an.forEach(c=>{if(!c.tracks)return;const
 if(r!==1){tr.forEach(t=>{for(let i=0;i<t.values.length;i++)t.values[i]*=r});fixed++}if(hipT){const v=hipT.values,x0=v[0],z0=v[2];for(let i=0;i<v.length;i+=3){v[i]=x0;v[i+2]=z0}}});return fixed}
 function prepGLB(g){const sc=g.scene;sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),h=bb.max.y-bb.min.y;if(!isFinite(h)||h<.05)throw new Error('model has no usable size (h='+h+')');sc.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k])m[k].encoding=THREE.LinearEncoding});m.needsUpdate=true})}});
 const an=g.animations||[],fixed=0;
-const c={idle:pickClip(an,/idle|stand|breath/,/crouch|sneak/),walk:pickClip(an,/walk/,/crouch|sneak/),run:pickClip(an,/run|sprint|jog/),jump:pickClip(an,/jump/,/land/),fall:pickClip(an,/fall|air/),land:pickClip(an,/land/),crouch:pickClip(an,/crouch|sneak/,/walk|move/),crouchwalk:pickClip(an,/(crouch|sneak).*(walk|move)|(walk|move).*(crouch|sneak)/),hide:pickClip(an,/hide|hold|peek/),wave:pickClip(an,/wave|hello|greet|emote/)};
+const c={idle:pickClip(an,/idle|stand|breath|rest/,/crouch|sneak|duck|squat/),walk:pickClip(an,/walk|move|step/,/crouch|sneak|duck|squat/),run:pickClip(an,/run|sprint|jog|dash|fast/),jump:pickClip(an,/jump|hop|leap/,/land/),fall:pickClip(an,/fall|air|glide/),land:pickClip(an,/land/),crouch:pickClip(an,/crouch|sneak|duck|squat/,/walk|move/),crouchwalk:pickClip(an,/(crouch|sneak|duck).*(walk|move)|(walk|move).*(crouch|sneak|duck)/),hide:pickClip(an,/hide|hold|peek/),wave:pickClip(an,/wave|hello|greet|emote/)};
 if(!c.idle)c.idle=an[0];const clips={};for(const k in c)if(c[k])clips[k]=c[k];
 const cal=glbCalib(sc);let s,yoff,how;if(cal){s=1.75/cal.H;yoff=-cal.sole*s;how='bone-calibrated (skeleton '+Math.round(cal.H*100)/100+' units tall, bbox '+Math.round(h*100)/100+')'}else{s=1.75/h;yoff=-bb.min.y*s;how='bounding-box (no usable skeleton names)'}
 const mats=new Set();sc.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m.name||'(unnamed)'))});
-return{scene:sc,scale:s,yoff,clips,h,how,fixed,mats:[...mats]}}
+return{scene:sc,scale:s,yoff,clips,h,how,fixed,mats:[...mats],names:an.map(a=>a.name||'?')}}
 function findBone(m,re){let r=null;m.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o});return r}
 function mkGlb(col,face,lk){const key=(lk&&lk.st==6&&GLB.gl.girl)?'girl':(lk&&lk.st!=null?(GLB.gl.boy?'boy':'girl'):((R()<.5&&GLB.gl.girl)?'girl':(GLB.gl.boy?'boy':'girl')));const A=GLB.gl[key];if(!A)return null;
 const root=new THREE.Group(),m=THREE.SkeletonUtils.clone(A.scene);const ss=A.scale*(S.glbScale||1),yo=A.yoff*(S.glbScale||1)+(S.glbYoff||0);m.scale.setScalar(ss);m.position.y=yo;m.rotation.y=(GT?PI:0)+(S.glbflip?PI:0);root.add(m);const L=lk||{};
@@ -497,10 +497,21 @@ const mx=new THREE.AnimationMixer(m),acts={};for(const k in A.clips)acts[k]=mx.c
 let scn=null;const hand=findBone(m,/right.?hand$|hand.?_?r$|r.?hand$/i);if(hand){const q=1/A.scale;scn=new THREE.Mesh(new THREE.BoxGeometry(.08*q,.08*q,.3*q),new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x006070}));scn.position.set(0,.1*q,.1*q);hand.add(scn);scn.visible=false}
 const feet=[];m.traverse(o=>{if(o.isBone&&/toe/i.test(o.name))feet.push(o)});const pad=feet.length?0:.05;if(!feet.length)m.traverse(o=>{if(o.isBone&&/foot|ankle/i.test(o.name))feet.push(o)});root.userData={glb:1,mixer:mx,acts,cur:null,sc:scn,m,A,yo,ss,feet,pad,air:false,lt:0};if(acts.idle){acts.idle.play();root.userData.cur=acts.idle}return root}
 let GF=0;const glbV=new THREE.Vector3();
-function glbPlay(u,k,once){const a=u.acts[k]||u.acts.idle;if(!a||u.cur===a)return;if(once){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}else a.setLoop(THREE.LoopRepeat,Infinity);a.reset().fadeIn(.2).play();if(u.cur)u.cur.fadeOut(.2);u.cur=a}
+const GALIAS={run:'walk',crouchwalk:'walk',jump:'idle',fall:'idle',land:'idle',crouch:'idle',hide:'idle',wave:'idle'};
+function glbAct(u,k){return u.acts[k]||u.acts[GALIAS[k]]||u.acts.idle}
+function glbPlay(u,a,once){if(!a||u.cur===a)return;if(once){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}else a.setLoop(THREE.LoopRepeat,Infinity);a.reset().fadeIn(.2).play();if(u.cur)u.cur.fadeOut(.2);u.cur=a}
 function glbAnim(e,u,dt){const cd=Math.hypot(e.x-cam.position.x,e.z-cam.position.z),gy=gh(e.x,e.z,e.y),air=e.y>gy+.12||Math.abs(e.vy)>1;if(u.air&&!air)u.lt=.25;u.air=air;u.lt=Math.max(0,u.lt-dt);
-let k='idle',once=false;if(e.dis)k=u.acts.hide?'hide':'idle';else if(air){k=e.vy>0?'jump':(u.acts.fall?'fall':'jump');once=k=='jump'}else if(u.lt>0&&u.acts.land){k='land';once=true}else if(e.em>0&&u.acts.wave)k='wave';else if(e.cr){k=(e.vs>.5&&u.acts.crouchwalk)?'crouchwalk':(u.acts.crouch?'crouch':'idle')}else if(e.vs>5)k='run';else if(e.vs>.4)k='walk';
-glbPlay(u,k,once);if(u.cur)u.cur.timeScale=(k=='walk'||k=='run'||k=='crouchwalk')?Math.max(.5,Math.min(1.6,e.vs/(k=='run'?7:k=='walk'?4:2))):1;
+let k='idle',once=false;
+if(e.dis)k=u.acts.hide?'hide':'idle';
+else if(air){if(u.acts.jump||u.acts.fall){k=e.vy>0?'jump':(u.acts.fall?'fall':'jump');once=k=='jump'}else k=u.lk||'idle'}
+else if(u.lt>0&&u.acts.land){k='land';once=true}
+else if(e.em>0&&u.acts.wave)k='wave';
+else if(e.cr){k=e.vs>.5?(u.acts.crouchwalk?'crouchwalk':'walk'):(u.acts.crouch?'crouch':'idle')}
+else if(e.vs>5)k='run';else if(e.vs>.4)k='walk';
+if(!air&&!e.dis)u.lk=k;
+glbPlay(u,glbAct(u,k),once);
+if(u.cur){let ts=1;if(k=='run')ts=u.acts.run?Math.max(.5,Math.min(1.6,e.vs/7)):Math.max(1,Math.min(2.4,e.vs/3.2));else if(k=='walk')ts=e.cr?Math.max(.45,Math.min(.9,e.vs/3.2)):Math.max(.5,Math.min(1.6,e.vs/4));else if(k=='crouchwalk')ts=Math.max(.5,Math.min(1.6,e.vs/2));u.cur.timeScale=ts}
+const lt=(k=='run'&&!u.acts.run)?.22:((e.cr&&!u.acts.crouch)?.14:0);u.lean=(u.lean||0)+(lt-(u.lean||0))*Math.min(1,dt*8);u.m.rotation.x=u.lean;
 u.m.scale.y=u.ss*((e.cr&&!u.acts.crouch)?.85:1);if(u.sc)u.sc.visible=e.role=='s'&&!e.dis;
 if(cd>50)return;GF++;if(cd>28&&(GF&1))return;u.mixer.update(cd>28?dt*2:dt);if(!air&&u.feet.length){u.m.updateMatrixWorld(true);let mn=1e9;const v=glbV;for(const b of u.feet){b.getWorldPosition(v);if(v.y<mn)mn=v.y}u.m.getWorldPosition(v);const rel=mn-v.y,tg=-rel-u.pad+(S.glbYoff||0);u.m.position.y+=(tg-u.m.position.y)*Math.min(1,dt*15)}}
 // ===== ROCK PAPER SCISSORS (decides the seeker) =====

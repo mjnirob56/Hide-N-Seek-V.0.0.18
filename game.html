@@ -287,7 +287,7 @@ function buildOn(){ONM.roster.forEach((r,i)=>{const me=r.id==myId,e=ent(r.name,m
 function netMove(e,dt){if(e.tx===undefined)return;const k=Math.min(1,dt*10);e.x+=(e.tx-e.x)*k;e.z+=(e.tz-e.z)*k;e.y+=(e.ty-e.y)*k;let d=e.ta-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*Math.min(1,dt*12);e.v=e.nv||0;e.cr=e.ncr}
 function netTick(dt){if(!ON||!NW||NW.readyState!==1)return;nacc+=dt;if(nacc<.1)return;nacc=0;for(const e of E){if(e!=P&&!(IS_H&&e.bot&&!e.net))continue;NW.send(JSON.stringify({t:'st',d:{id:e.id,x:+e.x.toFixed(2),y:+e.y.toFixed(2),z:+e.z.toFixed(2),a:+e.a.toFixed(2),v:+e.v.toFixed(2),cr:e.cr?1:0,dk:e.dis?e.dk:0,sc:e.sc,vm:e==P?V.mode:0}}))}}
 function onSt(d){const e=E.find(x=>x.id==d.id);if(!e||e==P||!e.alive)return;e.tx=d.x;e.ty=d.y;e.tz=d.z;e.ta=d.a;e.nv=d.v;e.ncr=d.cr;e.vm=d.vm;if(e.role=='s')e.sc=d.sc;if(d.dk&&!e.dis){e.cd=0;disguise(e,d.dk)}else if(!d.dk&&e.dis)undis(e)}
-function onEv(d){NETX=1;try{if(d.k=='tom'){const m=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),mat(0xe53935));m.position.set(d.x,d.y,d.z);scene.add(m);G.tom.push({m,vx:d.vx,vy:d.vy,vz:d.vz,t:3});tone(500,.12,'sine',.04)}else if(d.k=='elim'){const h=E.find(q=>q.id==d.id);if(h&&h.alive)elim(h)}else if(d.k=='wh'){whistleSnd(d.x,d.y,d.z);lure(d.x,d.y,d.z)}else if(d.k=='radar'){feed2('📡',TR('Seeker'),TR('used RADAR'),'','#ffc107');if(P.role=='h'&&P.alive){toast('⚠ RADAR PING','The seeker scanned the area','#ff5252');bn('📡 SEEKER USED RADAR!',2500);[300,250,200].forEach((f,i)=>tone(f,.2,'square',.08,i*.15));rfl=Date.now()+700}}else if(d.k=='rev'){const h=E.find(q=>q.id==d.id);if(h&&!h.alive)doRevive(h,d.by)}else if(d.k=='em'){const e=E.find(q=>q.id==d.id);if(e&&e.alive){emoji(e,EMO[d.i]||'😀');if(dist(e,P)<20)emoSnd(d.i)}}else if(d.k=='dec')mkDecoy(d.kind,d.x,d.y,d.z,d.id);else if(d.k=='decx')rmDecoy(d.id);else if(d.k=='pk'){const p=PK.find(q=>q.i==d.i);if(p&&p.on){p.on=0;p.rt=30;p.g.visible=false}}else if(d.k=='end')endG(d.w)}finally{NETX=0}}
+function onEv(d){NETX=1;try{if(d.k=='tom'){const m=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),mat(0xe53935));m.position.set(d.x,d.y,d.z);scene.add(m);G.tom.push({m,vx:d.vx,vy:d.vy,vz:d.vz,t:3});tone(500,.12,'sine',.04)}else if(d.k=='elim'){const h=E.find(q=>q.id==d.id);if(h&&h.alive)elim(h)}else if(d.k=='wh'){whistleSnd(d.x,d.y,d.z);lure(d.x,d.y,d.z)}else if(d.k=='radar'){feed2('📡',TR('Seeker'),TR('used RADAR'),'','#ffc107');if(P.role=='h'&&P.alive){toast('⚠ RADAR PING','The seeker scanned the area','#ff5252');bn('📡 SEEKER USED RADAR!',2500);[300,250,200].forEach((f,i)=>tone(f,.2,'square',.08,i*.15));rfl=Date.now()+700}}else if(d.k=='rev'){const h=E.find(q=>q.id==d.id);if(h&&!h.alive)doRevive(h,d.by)}else if(d.k=='em'){const e=E.find(q=>q.id==d.id);if(e&&e.alive){emoji(e,EMO[d.i]||'😀');e.em=1.6;e.emi=d.i;if(dist(e,P)<20)emoSnd(d.i)}}else if(d.k=='dec')mkDecoy(d.kind,d.x,d.y,d.z,d.id);else if(d.k=='decx')rmDecoy(d.id);else if(d.k=='pk'){const p=PK.find(q=>q.i==d.i);if(p&&p.on){p.on=0;p.rt=30;p.g.visible=false}}else if(d.k=='end')endG(d.w)}finally{NETX=0}}
 // ===== VOICE (push-to-talk, WebRTC via server signaling) =====
 const V={pcs:{},stream:null,mode:'all'};
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:global.stun.twilio.com:3478']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
@@ -402,7 +402,7 @@ function rescueUpd(dt){if(!P)return;if(P.role!='h'||!P.alive||G.ph!='play'){P.rp
 const EMO=['😂','🤪','😎','👋','🆘','🤫'],EMS=[[400,500,420,520],[300,450,600,750],[220,330,440],[700,900],[800,600,800,600],[200,150]];
 function emoSnd(i){(EMS[i]||[400]).forEach((f,k)=>tone(f,.1,i==4?'square':'sine',.07,k*.1))}
 function emoji(e,ch){const s=label(ch);s.scale.set(.8,.4,1);s.position.y=2.3;e.g.add(s);setTimeout(()=>e.g.remove(s),2000)}
-function emoUse(i){$('ewp').style.display='none';if(!P||!P.alive||(P.emt||0)>Date.now())return;P.emt=Date.now()+1500;emoji(P,EMO[i]);emoSnd(i);evs({k:'em',id:P.id,i})}
+function emoUse(i){$('ewp').style.display='none';if(!P||!P.alive||(P.emt||0)>Date.now())return;P.emt=Date.now()+1500;P.em=1.6;P.emi=i;emoji(P,EMO[i]);emoSnd(i);evs({k:'em',id:P.id,i})}
 const DC=[];let dcn=0;
 function mkDecoy(k,x,y,z,id){const m=mk(k);m.position.set(x,y,z);scene.add(m);const p={k,x,z,y,decoy:1,mesh:m,did:id};props.push(p);DC.push(p)}
 function rmDecoy(did){const i=DC.findIndex(d=>d.did==did);if(i<0)return;const p=DC[i];scene.remove(p.mesh);DC.splice(i,1);const j=props.indexOf(p);if(j>=0)props.splice(j,1);feed('🪤 A decoy was destroyed','#ffcc80');tone(250,.15,'sawtooth',.06)}
@@ -495,25 +495,46 @@ const root=new THREE.Group(),m=THREE.SkeletonUtils.clone(A.scene);const ss=A.sca
 m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const arr=Array.isArray(o.material),ms=arr?o.material:[o.material],nm=ms.map(x=>{const c=x.clone(),n=(x.name||'').toLowerCase();if(c.color){if(/skin|face|body|head|hand|arm|leg/.test(n)&&L.sk!=null)c.color.set(SKN[L.sk]);else if(/hair/.test(n)&&L.hc!=null)c.color.setHex(HCS[L.hc]);else if(/shirt|top|jacket|cloth|dress|kameez/.test(n)&&L.sh!=null)c.color.setHex(LK.sh[L.sh]);else if(/pant|trouser|bottom|jean|salwar|skirt/.test(n)&&L.pt!=null)c.color.setHex(LK.pt[L.pt])}return c});o.material=arr?nm:nm[0]}});
 const mx=new THREE.AnimationMixer(m),acts={};for(const k in A.clips)acts[k]=mx.clipAction(A.clips[k]);
 let scn=null;const hand=findBone(m,/right.?hand$|hand.?_?r$|r.?hand$/i);if(hand){const q=1/A.scale;scn=new THREE.Mesh(new THREE.BoxGeometry(.08*q,.08*q,.3*q),new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x006070}));scn.position.set(0,.1*q,.1*q);hand.add(scn);scn.visible=false}
-const feet=[];m.traverse(o=>{if(o.isBone&&/toe/i.test(o.name))feet.push(o)});const pad=feet.length?0:.05;if(!feet.length)m.traverse(o=>{if(o.isBone&&/foot|ankle/i.test(o.name))feet.push(o)});root.userData={glb:1,mixer:mx,acts,cur:null,sc:scn,m,A,yo,ss,feet,pad,air:false,lt:0};if(acts.idle){acts.idle.play();root.userData.cur=acts.idle}return root}
-let GF=0;const glbV=new THREE.Vector3();
+const feet=[];m.traverse(o=>{if(o.isBone&&/toe/i.test(o.name))feet.push(o)});let pad=feet.length?0:.05;if(!feet.length)m.traverse(o=>{if(o.isBone&&/foot|ankle/i.test(o.name))feet.push(o)});
+const legs=[];m.traverse(o=>{if(o.isBone&&/foot|ankle/i.test(o.name)&&!/toe/i.test(o.name)){const sh=o.parent,th=sh&&sh.isBone?sh.parent:null;if(sh&&sh.isBone&&th&&th.isBone)legs.push({t:th,s:sh,f:o})}});const hips=legs.length?legs[0].t.parent:null;
+const skm=[];m.traverse(o=>{if(o.isSkinnedMesh&&typeof o.boneTransform==='function'&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.skinIndex){const n=o.geometry.attributes.position.count,step=Math.max(1,Math.floor(n/350)),ix=[];for(let i=0;i<n;i+=step)ix.push(i);skm.push({m:o,ix})}});if(skm.length)pad=0;
+root.userData={glb:1,mixer:mx,acts,cur:null,sc:scn,m,A,yo,ss,feet,pad,legs,hips,skm,cz:0,air:false,lt:0};if(acts.idle){acts.idle.play();root.userData.cur=acts.idle}return root}
+let GF=0;
 const GALIAS={run:'walk',crouchwalk:'walk',jump:'idle',fall:'idle',land:'idle',crouch:'idle',hide:'idle',wave:'idle'};
+const glbV=new THREE.Vector3(),glbV2=new THREE.Vector3(),gP=new THREE.Vector3(),gP2=new THREE.Vector3(),gA=new THREE.Vector3(),gqp=new THREE.Quaternion(),gqt=new THREE.Quaternion(),gqT=new THREE.Quaternion(),gqS=new THREE.Quaternion(),gqF=new THREE.Quaternion();
 function glbAct(u,k){return u.acts[k]||u.acts[GALIAS[k]]||u.acts.idle}
 function glbPlay(u,a,once){if(!a||u.cur===a)return;if(once){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}else a.setLoop(THREE.LoopRepeat,Infinity);a.reset().fadeIn(.2).play();if(u.cur)u.cur.fadeOut(.2);u.cur=a}
+// rotate bone b by a WORLD-space rotation d (rig independent)
+function glbRot(b,d){b.parent.getWorldQuaternion(gqp);gqt.copy(gqp).conjugate().multiply(d).multiply(gqp);b.quaternion.premultiply(gqt);b.updateMatrixWorld(true)}
+// real crouch: drop the hips, swing thighs forward, bend knees back, keep feet flat (works on any rig with hip>thigh>shin>foot chains)
+function glbSave(u){u.sv={hp:u.hips?u.hips.position.clone():null,q:u.legs.map(L=>[L.t.quaternion.clone(),L.s.quaternion.clone(),L.f.quaternion.clone()])}}
+function glbRestore(u){const v=u.sv;if(!v)return;if(v.hp&&u.hips)u.hips.position.copy(v.hp);u.legs.forEach((L,i)=>{L.t.quaternion.copy(v.q[i][0]);L.s.quaternion.copy(v.q[i][1]);L.f.quaternion.copy(v.q[i][2])});u.sv=null}
+function glbCrouch(u,e,w){const L0=u.legs[0];u.m.updateMatrixWorld(true);L0.t.getWorldPosition(gP);L0.s.getWorldPosition(gP2);const l1=gP.distanceTo(gP2);L0.f.getWorldPosition(gP);const l2=gP2.distanceTo(gP),phi=w*1.0,drop=(l1+l2)*(1-Math.cos(phi));
+if(u.hips&&u.hips.parent){u.hips.getWorldPosition(gP);gP.y-=drop;u.hips.parent.worldToLocal(gP);u.hips.position.copy(gP);u.hips.updateMatrixWorld(true)}
+gA.set(-Math.cos(e.a),0,Math.sin(e.a));gqT.setFromAxisAngle(gA,phi);gqS.setFromAxisAngle(gA,-2*phi);gqF.setFromAxisAngle(gA,phi);
+for(const L of u.legs){glbRot(L.t,gqT);glbRot(L.s,gqS);glbRot(L.f,gqF)}}
+// lowest visible point of the model (true skinned vertices when available, bones otherwise)
+function glbSole(u){u.m.updateMatrixWorld(true);let mn=1e9;if(u.skm.length){for(const s of u.skm){for(const i of s.ix){s.m.boneTransform(i,glbV2);glbV2.applyMatrix4(s.m.matrixWorld);if(glbV2.y<mn)mn=glbV2.y}}}else{for(const b of u.feet){b.getWorldPosition(glbV);if(glbV.y<mn)mn=glbV.y}}return mn<1e8?mn:null}
 function glbAnim(e,u,dt){const cd=Math.hypot(e.x-cam.position.x,e.z-cam.position.z),gy=gh(e.x,e.z,e.y),air=e.y>gy+.12||Math.abs(e.vy)>1;if(u.air&&!air)u.lt=.25;u.air=air;u.lt=Math.max(0,u.lt-dt);
+if(e.em>0){e.em-=dt;if(e.vs>.5)e.em=0}
+let ex=0,ey=0,eyaw=0,ecr=0,wv=false;if(e.em>0){const t=1.6-e.em,p=t/1.6,i=e.emi==null?3:e.emi;wv=(i==1||i==3||i==4);if(i==0)ex=.2*Math.sin(t*20);else if(i==1)eyaw=p*Math.PI*4;else if(i==2)ex=-.14+.03*Math.sin(t*4);else if(i==4)ey=Math.abs(Math.sin(t*Math.PI*2.5))*.35;else if(i==5)ecr=1}
+e.ch.position.y=ey;e.ch.rotation.x=ex;e.ch.rotation.y=eyaw;
 let k='idle',once=false;
 if(e.dis)k=u.acts.hide?'hide':'idle';
 else if(air){if(u.acts.jump||u.acts.fall){k=e.vy>0?'jump':(u.acts.fall?'fall':'jump');once=k=='jump'}else k=u.lk||'idle'}
 else if(u.lt>0&&u.acts.land){k='land';once=true}
-else if(e.em>0&&u.acts.wave)k='wave';
+else if(wv&&u.acts.wave)k='wave';
 else if(e.cr){k=e.vs>.5?(u.acts.crouchwalk?'crouchwalk':'walk'):(u.acts.crouch?'crouch':'idle')}
 else if(e.vs>5)k='run';else if(e.vs>.4)k='walk';
-if(!air&&!e.dis)u.lk=k;
+if(!air&&!e.dis&&k!='wave')u.lk=k;
 glbPlay(u,glbAct(u,k),once);
 if(u.cur){let ts=1;if(k=='run')ts=u.acts.run?Math.max(.5,Math.min(1.6,e.vs/7)):Math.max(1,Math.min(2.4,e.vs/3.2));else if(k=='walk')ts=e.cr?Math.max(.45,Math.min(.9,e.vs/3.2)):Math.max(.5,Math.min(1.6,e.vs/4));else if(k=='crouchwalk')ts=Math.max(.5,Math.min(1.6,e.vs/2));u.cur.timeScale=ts}
-const lt=(k=='run'&&!u.acts.run)?.22:((e.cr&&!u.acts.crouch)?.14:0);u.lean=(u.lean||0)+(lt-(u.lean||0))*Math.min(1,dt*8);u.m.rotation.x=u.lean;
-u.m.scale.y=u.ss*((e.cr&&!u.acts.crouch)?.85:1);if(u.sc)u.sc.visible=e.role=='s'&&!e.dis;
-if(cd>50)return;GF++;if(cd>28&&(GF&1))return;u.mixer.update(cd>28?dt*2:dt);if(!air&&u.feet.length){u.m.updateMatrixWorld(true);let mn=1e9;const v=glbV;for(const b of u.feet){b.getWorldPosition(v);if(v.y<mn)mn=v.y}u.m.getWorldPosition(v);const rel=mn-v.y,tg=-rel-u.pad+(S.glbYoff||0);u.m.position.y+=(tg-u.m.position.y)*Math.min(1,dt*15)}}
+const tcr=((e.cr&&!u.acts.crouch)||ecr)&&!air?1:0,real=u.legs.length>0;u.cz+=(tcr-u.cz)*Math.min(1,dt*10);
+const lt=(k=='run'&&!u.acts.run)?.22:((tcr&&!real)?.14:0);u.lean=(u.lean||0)+(lt-(u.lean||0))*Math.min(1,dt*8);u.m.rotation.x=u.lean;
+u.m.scale.y=u.ss*((tcr&&!real)?.85:1);if(u.sc)u.sc.visible=e.role=='s'&&!e.dis;
+if(cd>50)return;GF++;if(cd>28&&(GF&1))return;glbRestore(u);u.mixer.update(cd>28?dt*2:dt);
+if(real&&u.cz>.02){glbSave(u);glbCrouch(u,e,u.cz)}
+if(!air){const sole=glbSole(u);if(sole!==null){u.m.getWorldPosition(glbV);const rel=sole-glbV.y,tg=-rel-u.pad+(S.glbYoff||0);u.m.position.y+=(tg-u.m.position.y)*Math.min(1,dt*15)}}}
 // ===== ROCK PAPER SCISSORS (decides the seeker) =====
 let RPC=null,RPSD=null;const RPE=['✊','✋','✌️'];
 function rpsDecide(c){const set=[...new Set(c)];let cand=c.map((x,i)=>i);if(set.length==2){const a=set[0],b=set[1],loser=((a-b+3)%3)==1?b:a;cand=cand.filter(i=>c[i]==loser)}return cand[(R()*cand.length)|0]}

@@ -514,7 +514,7 @@ if(u.hips&&u.hips.parent){u.hips.getWorldPosition(gP);gP.y-=drop;u.hips.parent.w
 gA.set(-Math.cos(e.a),0,Math.sin(e.a));gqT.setFromAxisAngle(gA,phi);gqS.setFromAxisAngle(gA,-2*phi);gqF.setFromAxisAngle(gA,phi);
 for(const L of u.legs){glbRot(L.t,gqT);glbRot(L.s,gqS);glbRot(L.f,gqF)}}
 // lowest visible point of the model (true skinned vertices when available, bones otherwise)
-function glbSole(u){u.m.updateMatrixWorld(true);let mn=1e9;if(u.skm.length){for(const s of u.skm){for(const i of s.ix){s.m.boneTransform(i,glbV2);glbV2.applyMatrix4(s.m.matrixWorld);if(glbV2.y<mn)mn=glbV2.y}}}else{for(const b of u.feet){b.getWorldPosition(glbV);if(glbV.y<mn)mn=glbV.y}}return mn<1e8?mn:null}
+function glbSole(u){u.m.updateMatrixWorld(true);let mn=1e9;if(u.skm.length){for(const s of u.skm){const pa=s.m.geometry.attributes.position;for(const i of s.ix){glbV2.fromBufferAttribute(pa,i);s.m.boneTransform(i,glbV2);glbV2.applyMatrix4(s.m.matrixWorld);if(glbV2.y<mn)mn=glbV2.y}}}else{for(const b of u.feet){b.getWorldPosition(glbV);if(glbV.y<mn)mn=glbV.y}}return mn<1e8?mn:null}
 function glbAnim(e,u,dt){const cd=Math.hypot(e.x-cam.position.x,e.z-cam.position.z),gy=gh(e.x,e.z,e.y),air=e.y>gy+.12||Math.abs(e.vy)>1;if(u.air&&!air)u.lt=.25;u.air=air;u.lt=Math.max(0,u.lt-dt);
 if(e.em>0){e.em-=dt;if(e.vs>.5)e.em=0}
 let ex=0,ey=0,eyaw=0,ecr=0,wv=false;if(e.em>0){const t=1.6-e.em,p=t/1.6,i=e.emi==null?3:e.emi;wv=(i==1||i==3||i==4);if(i==0)ex=.2*Math.sin(t*20);else if(i==1)eyaw=p*Math.PI*4;else if(i==2)ex=-.14+.03*Math.sin(t*4);else if(i==4)ey=Math.abs(Math.sin(t*Math.PI*2.5))*.35;else if(i==5)ecr=1}
@@ -534,7 +534,7 @@ const lt=(k=='run'&&!u.acts.run)?.22:((tcr&&!real)?.14:0);u.lean=(u.lean||0)+(lt
 u.m.scale.y=u.ss*((tcr&&!real)?.85:1);if(u.sc)u.sc.visible=e.role=='s'&&!e.dis;
 if(cd>50)return;GF++;if(cd>28&&(GF&1))return;glbRestore(u);u.mixer.update(cd>28?dt*2:dt);
 if(real&&u.cz>.02){glbSave(u);glbCrouch(u,e,u.cz)}
-if(!air){const sole=glbSole(u);if(sole!==null){u.m.getWorldPosition(glbV);const rel=sole-glbV.y,tg=-rel-u.pad+(S.glbYoff||0);u.m.position.y+=(tg-u.m.position.y)*Math.min(1,dt*15)}}}
+if(!air){const sole=glbSole(u);if(sole!==null){u.m.getWorldPosition(glbV);const rel=sole-glbV.y,tg=-rel-u.pad+(S.glbYoff||0);if(isFinite(tg)&&Math.abs(tg)<4){u.bad=0;u.m.position.y+=(tg-u.m.position.y)*Math.min(1,dt*15)}else{u.bad=(u.bad||0)+1;if(u.bad>5&&u.skm.length){u.skm=[];u.pad=.02}if(!isFinite(u.m.position.y))u.m.position.y=0}}}}
 // ===== ROCK PAPER SCISSORS (decides the seeker) =====
 let RPC=null,RPSD=null;const RPE=['✊','✋','✌️'];
 function rpsDecide(c){const set=[...new Set(c)];let cand=c.map((x,i)=>i);if(set.length==2){const a=set[0],b=set[1],loser=((a-b+3)%3)==1?b:a;cand=cand.filter(i=>c[i]==loser)}return cand[(R()*cand.length)|0]}

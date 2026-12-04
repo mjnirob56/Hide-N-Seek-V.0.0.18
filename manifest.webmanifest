@@ -1,7 +1,7 @@
 {
  "name": "School Hide & Seek",
  "short_name": "Hide & Seek",
- "start_url": "./index.html",
+ "start_url": "./game.html",
  "scope": "./",
  "display": "fullscreen",
  "orientation": "landscape",

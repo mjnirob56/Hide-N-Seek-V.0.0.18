@@ -1,0 +1,15 @@
+School Hide & Seek - deploy notes (NH Nirob)
+
+FILES TO UPLOAD TO GITHUB (repo root): game.html index.html server.js package.json manifest.webmanifest sw.js
+  music.js account.js  img/ (4 jpg)  icon-192.png icon-512.png logo.png cover.jpg  char_boy.glb char_girl.glb
+
+ACCOUNTS
+- Server stores accounts in data/accounts.json (passwords are salted+hashed with scrypt).
+- Render FREE web services have a temporary disk: the file is erased on every redeploy/restart,
+  so online accounts can be lost. Your device keeps a local copy of the character/settings, and a
+  logged-in user re-uploads it on the next save, but stats/rank would be lost.
+- For permanent accounts: add a Render Disk (paid) and set the env var DATA_DIR to its mount path,
+  or move the data to a free external database later.
+- Optional env vars: PORT, DATA_DIR, PUBLIC_WAIT_MS (default 60000), PUBLIC_FULL_MS (default 3000).
+
+MUSIC: made in the browser (WebAudio), no audio files. Themes: menu, hide, play, chase, final, win, lose.

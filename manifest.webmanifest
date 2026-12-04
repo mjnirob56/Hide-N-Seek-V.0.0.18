@@ -19,6 +19,34 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./game.html",
+ "description": "3D multiplayer hide and seek in a school. Created by NH Nirob.",
+ "categories": [
+  "games"
+ ],
+ "lang": "en",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "shortcuts": [
+  {
+   "name": "Public Match",
+   "short_name": "Play",
+   "url": "./index.html?public=1"
+  },
+  {
+   "name": "Friends Room",
+   "short_name": "Room",
+   "url": "./index.html"
   }
  ]
 }

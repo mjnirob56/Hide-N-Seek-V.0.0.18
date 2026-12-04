@@ -13,3 +13,13 @@ ACCOUNTS
 - Optional env vars: PORT, DATA_DIR, PUBLIC_WAIT_MS (default 60000), PUBLIC_FULL_MS (default 3000).
 
 MUSIC: made in the browser (WebAudio), no audio files. Themes: menu, hide, play, chase, final, win, lose.
+
+ANDROID APP (APK)
+Way 1 (real APK, phone only): in the GitHub repo tap Add file > Create new file, name it exactly
+  .github/workflows/android.yml   and paste the whole content of android.yml (it is also in the zip).
+  Commit. Open the Actions tab: "Build Android APK" runs by itself (about 5-8 minutes).
+  When it is green: repo > Releases > "Android APK (latest)" > download SchoolHideSeek.apk > install
+  (allow "install unknown apps" for your browser when Android asks).
+  The app is a full-screen WebView of the GitHub Pages site, so game updates arrive without a new APK.
+  Re-run: Actions > Build Android APK > Run workflow.
+Way 2 (no build): Chrome > menu > Install app (or the Install app button on the home screen).

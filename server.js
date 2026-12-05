@@ -102,7 +102,7 @@ let nid = 1;
 const send = (ws, t, d) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t, d })); };
 const pub = (r) => ({
   code: r.code, host: r.host, phase: r.phase,
-  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, ready: p.ready })),
+  players: [...r.players.values()].map((p) => ({ id: p.id, name: p.name, ready: p.ready, look: p.look || null, av: p.av || "" })),
   bots: BOTS.slice(0, r.bots), cfg: r.cfg,
   pub: !!r.pub, left: r.pub && r.pd ? Math.max(0, r.pd - Date.now()) : 0,
 });
@@ -202,6 +202,7 @@ function leave(ws) {
   removeLobby(r, p);
 }
 
+const cleanLook = (l) => { if (!l || typeof l !== "object") return null; try { const j = JSON.stringify(l); if (j.length > 600) return null; const o = JSON.parse(j); for (const k of Object.keys(o)) { const v = o[k]; if (k === "ac") { if (!Array.isArray(v)) delete o.ac; else o.ac = v.filter((x) => typeof x === "string").slice(0, 8).map((x) => x.slice(0, 10)); } else if (typeof v !== "number" && typeof v !== "string") delete o[k]; else if (typeof v === "string") o[k] = v.slice(0, 10); } return o; } catch (e) { return null; } };
 const acctOf = (tok) => { const key = DB.tokens[String(tok || "")]; return key && DB.users[key] ? key : null; };
 wss.on("connection", (ws) => {
   ws.id = "p" + nid++;
@@ -252,7 +253,7 @@ wss.on("connection", (ws) => {
         pubSchedule(r, PUBLIC_WAIT);
       }
       ws.room = r;
-      r.players.set(ws.id, { id: ws.id, name, ready: true, ws, acct: acctOf(d.tok) });
+      r.players.set(ws.id, { id: ws.id, name, ready: true, ws, acct: acctOf(d.tok), look: cleanLook(d.look), av: String(d.av || "").slice(0, 4) });
       if (!r.host) r.host = ws.id;
       if (r.players.size >= 8) pubSchedule(r, FULL_DELAY);
       send(ws, "joined", { id: ws.id });
@@ -275,7 +276,7 @@ wss.on("connection", (ws) => {
         if (r.players.size + r.bots >= 8) r.bots--;
       }
       ws.room = r;
-      r.players.set(ws.id, { id: ws.id, name, ready: false, ws, acct: acctOf(d.tok) });
+      r.players.set(ws.id, { id: ws.id, name, ready: false, ws, acct: acctOf(d.tok), look: cleanLook(d.look), av: String(d.av || "").slice(0, 4) });
       if (!r.host) r.host = ws.id;
       send(ws, "joined", { id: ws.id });
       sync(r);

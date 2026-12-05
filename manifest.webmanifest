@@ -41,12 +41,12 @@
   {
    "name": "Public Match",
    "short_name": "Play",
-   "url": "./index.html?public=1"
+   "url": "./game.html?public=1"
   },
   {
-   "name": "Friends Room",
-   "short_name": "Room",
-   "url": "./index.html"
+   "name": "Home",
+   "short_name": "Home",
+   "url": "./game.html"
   }
  ]
 }

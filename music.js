@@ -24,6 +24,13 @@
     final: { bpm: 132, vol: 1.05, prog: [{ r: 47, t: 'm' }, { r: 43, t: 'M' }, { r: 45, t: 'M' }, { r: 42, t: 'M' }],
       kick: [0, 4, 8, 12], kv: .68, snare: [4, 12], sv: .32, hat: [0, 2, 4, 6, 8, 10, 12, 14], hv: .05, bass: [0, 2, 4, 6, 8, 10, 12, 14], bt: 'sawtooth', bv: .19, bf: 600,
       arp: [0, 2, 1, 2, 0, 2, 1, 3, 0, 2, 1, 2, 3, 2, 1, 2], at: 'square', av: .055, ao: 24, af: 3000, pad: { t: 'sawtooth', v: .035, f: 1000, o: 12 }, alarm: [0, 4, 8, 12] },
+    // HARDCORE mode: darker, faster, industrial (no radar, no helpers - the music says so)
+    hard: { bpm: 152, vol: 1.05, prog: [{ r: 48, t: 'm' }, { r: 49, t: 'M' }, { r: 48, t: 'm' }, { r: 46, t: 'M' }],
+      kick: [0, 3, 4, 8, 10, 12, 14], kv: .72, snare: [4, 12], sv: .4, hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], hv: .042, bass: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bt: 'sawtooth', bv: .2, bf: 900,
+      arp: [0, -1, 1, -1, 0, -1, 2, 1, 0, -1, 1, -1, 2, 1, 0, 3], at: 'square', av: .06, ao: 24, af: 3000, pad: { t: 'sawtooth', v: .045, f: 700, o: 0 }, alarm: [0, 8] },
+    hardchase: { bpm: 174, vol: 1.1, prog: [{ r: 47, t: 'm' }, { r: 48, t: 'M' }, { r: 47, t: 'm' }, { r: 45, t: 'M' }],
+      kick: [0, 2, 4, 6, 8, 10, 12, 14], kv: .78, snare: [4, 12, 14, 15], sv: .42, hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], hv: .05, bass: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bt: 'sawtooth', bv: .21, bf: 1100,
+      arp: [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 3, 1, 2, 3, 0], at: 'sawtooth', av: .06, ao: 36, af: 3800, pad: { t: 'sawtooth', v: .05, f: 900, o: 0 }, alarm: [0, 4, 8, 12] },
     // one-shot jingles, afterwards the engine returns to the menu theme
     win: { bpm: 100, vol: 1, jingle: [[72, 0, .2], [76, .17, .2], [79, .34, .2], [84, .5, .6], [79, .9, .18], [84, 1.05, .9], [88, 1.4, 1.4]], jt: 'triangle', after: 'menu', len: 3.4 },
     lose: { bpm: 80, vol: .95, jingle: [[67, 0, .4], [64, .45, .4], [62, .9, .4], [57, 1.35, 1.6]], jt: 'sawtooth', after: 'menu', len: 3.6 }
@@ -143,10 +150,10 @@
     if (s.ph === 'end') return s.won ? 'win' : 'lose';
     if (s.ph === 'rps' || s.ph === 'hide') return 'hide';
     if (s.ph === 'play') {
-      if (s.t != null && s.t <= 60) return 'final';
+      if (s.t != null && s.t <= 60) return s.hard ? 'hardchase' : 'final';
       if (s.near) MUS._chaseUntil = nowMs + 5000;       // chase theme stays 5 s after the danger passed (no flicker)
-      if (nowMs < MUS._chaseUntil) return 'chase';
-      return s.spec ? 'hide' : 'play';
+      if (nowMs < MUS._chaseUntil) return s.hard ? 'hardchase' : 'chase';
+      return s.spec ? 'hide' : (s.hard ? 'hard' : 'play');
     }
     return 'menu';
   };

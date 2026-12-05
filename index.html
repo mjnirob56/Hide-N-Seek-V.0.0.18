@@ -1,91 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16212e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>School Hide &amp; Seek</title>
-<style>
-body{margin:0;min-height:100vh;background:#0b1620 linear-gradient(rgba(6,10,22,.62),rgba(6,10,22,.82)),url(img/bg_hall.jpg) center/cover fixed;color:#fff;font-family:system-ui,sans-serif;display:flex;justify-content:center}
-#app{width:100%;max-width:560px;padding:16px;text-align:center}
-#topb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}#chip{display:flex;align-items:center;gap:8px;background:#000a;border:1px solid #fff3;border-radius:16px;padding:5px 14px 5px 6px;font-size:13px;text-align:left}#chip i{width:34px;height:34px;border-radius:50%;background:#2a3a55;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;border:2px solid #f4b942}
-.av{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#111;margin-right:8px;vertical-align:middle}
-#home,#lob{background:#0b1626cc;border:1px solid #fff2;border-radius:18px;padding:14px}
-h1{color:#f4b942;margin:8px 0 0;text-shadow:2px 2px #000}
-button,input,a.b{font-size:16px;padding:10px 14px;border-radius:10px;border:0;margin:4px}
-button,a.b{background:#f4b942;color:#111;font-weight:700;text-decoration:none;display:inline-block}button:disabled{opacity:.4}
-#st{margin:10px;padding:6px;border-radius:8px;background:#0006}
-.pl{display:flex;justify-content:space-between;padding:8px 12px;margin:4px 0;background:#0007;border-radius:8px}
-.ok{color:#6f6}.no{color:#f99}.host{color:#f4b942}.bot{color:#8cf}
-#cd{text-transform:uppercase;width:110px;text-align:center}select{font-size:16px;padding:8px;border-radius:8px}
-</style></head><body><div id="app">
-<div id="topb"><a class="b" href="game.html" style="margin:0;padding:8px 14px">🏠 Home</a><div id="chip"><i id="cav">😀</i><span><b id="cnm">Guest</b><br><small id="clv">Not logged in</small></span></div></div><img src="logo.png" alt="Hide &amp; Seek" style="width:min(36vw,150px);height:auto"><h1 style="font-size:28px">SCHOOL HIDE &amp; SEEK</h1><small>Created by NH Nirob</small>
-<div id="st">Not connected</div>
-<div id="home">
-<input id="nm" placeholder="Your name" maxlength="12"><br>
-<button id="pm" style="background:#4ade80;font-size:18px;padding:12px 22px">🌐 Public Match</button><br><small>Auto match with real players. Bots fill empty slots after 60 s.</small><br>
-<button id="cr">Create Room</button><br>
-<input id="cd" placeholder="CODE" maxlength="5"><button id="jn">Join Room</button><br>
-<a class="b" href="game.html">Play With Bots (offline)</a>
-</div>
-<div id="lob" style="display:none">
-<h2 id="lt">Room <span id="rc"></span></h2><div id="pubhd" style="display:none"><h2 style="margin:6px">🌐 Public Match</h2><div id="pcd" style="font-size:22px;font-weight:700;color:#4ade80"></div><small>Looking for real players. Empty slots are filled with bots when the timer ends.</small><br><button id="lv" style="background:#f87171">Leave</button></div><div id="priv"><small>Share this code with friends</small> <button id="sh">Share Room</button></div>
-<div id="cnt" style="margin:6px"></div>
-<div id="pls"></div>
-<div id="hc" style="display:none"><button id="ab">+ Bot</button><button id="rb">- Bot</button></div>
-<div id="mset" style="margin:8px"><small>Match settings (host only)</small><br>Environment <select id="cwx"><option>sunny</option><option>cloudy</option><option>rainy</option><option>foggy</option><option>evening</option><option>night</option></select><br>Mode <select id="cmd"><option value="classic">Classic</option><option value="quick">Quick (7 min)</option><option value="hardcore">Hardcore (no radar/whistle/decoy/pickups)</option></select><br><label><input type="checkbox" id="chw"> Halloween mode</label> <label><input type="checkbox" id="ccy"> Day/Night cycle</label></div>
-<div id="rsg"><button id="rd">Ready</button><button id="sg" disabled>Start Match</button>
-<p><small>Fewer than 5 players are filled with bots at start.</small></p></div>
-</div></div>
-<script src="music.js"></script><script src="account.js"></script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>School Hide &amp; Seek</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16212e"></head>
+<body style="margin:0;background:#16212e;color:#fff;font-family:sans-serif;text-align:center;padding:48px 16px">
+<h2 style="color:#f4b942">SCHOOL HIDE &amp; SEEK</h2><p>Opening the game...</p><p><a style="color:#f4b942" href="game.html">Tap here if nothing happens</a></p>
 <script>
-const SERVER="wss://school-hide-seek.onrender.com";
-const HTTP=SERVER.replace("wss://","https://");
-const $=i=>document.getElementById(i);let ws=null,me=null,rdy=false,last=null;
-let SH={};try{SH=JSON.parse(localStorage.getItem("shs")||"{}")}catch(e){}
-function chip(){const I=window.ACC&&ACC.isIn()&&ACC.info;$("cnm").textContent=(SH.name&&SH.name!=="Player"?SH.name:(I?I.user:"Guest"));$("clv").textContent=I?"Lv "+(I.level||1)+" · @"+I.user+" · stats saved":"Guest · stats not saved";$("cav").textContent=SH.avatar||"😀";if(SH.face){$("cav").style.backgroundImage="url("+SH.face+")";$("cav").style.backgroundSize="cover";$("cav").textContent=""}}
-chip();if(window.MUS){MUS.vol=SH.musv==null?.5:SH.musv;MUS.enabled=SH.mus!==0;MUS.init();MUS.set("menu")}
-if(window.ACC&&ACC.isIn())ACC.me().then(()=>chip());
-const st=t=>$("st").textContent=t;
-$("nm").value=(SH.name&&SH.name!=="Player"?SH.name:localStorage.getItem("shs_name"))||"";
-const mkCode=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=a[Math.random()*a.length|0];return c};
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-async function wake(){st("Waking server... can take up to a minute");
- for(let i=0;i<24;i++){try{const r=await fetch(HTTP+"/",{cache:"no-store"});if(r.ok){st("Server online");return true}}catch(e){}
-  await new Promise(r=>setTimeout(r,5000))}
- st("Server unreachable");return false}
-const send=(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t,d:Object.assign({tok:(window.ACC&&ACC.token)||undefined},d)}))};
-let pubEnd=0,pubT=null;
-function pubTick(){const s=Math.max(0,Math.ceil((pubEnd-Date.now())/1000));$("pcd").textContent=s>0?"Match starts in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"Starting..."}
-async function go(create,re,pub){
- const name=$("nm").value.trim()||"Player";try{localStorage.setItem("shs_name",name)}catch(e){}
- const code=re?re.code:pub?"PUBLC":create?mkCode():$("cd").value.trim().toUpperCase();
- if(!code){st("Enter a room code");return}
- if(!await wake())return;
- st("Connecting...");
- try{ws=new WebSocket(SERVER)}catch(e){st("Connection failed: "+e.message);return}
- ws.onopen=()=>re?send("relobby",{code,id:re.id}):pub?send("public",{name}):send(create?"create":"join",{code,name});
- ws.onerror=()=>st("Connection error");
- ws.onclose=()=>{if($("lob").style.display==="block"&&!window.leaving){st("Disconnected");$("lob").style.display="none";$("home").style.display="block"}};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-  if(m.t==="joined"){me=m.d.id;rdy=false;$("home").style.display="none";$("lob").style.display="block";st("Connected")}
-  else if(m.t==="lobby")render(m.d);
-  else if(m.t==="start"){window.leaving=true;st("Starting match...");location.href="game.html?room="+encodeURIComponent($("rc").textContent)+"&id="+me+"&name="+encodeURIComponent($("nm").value.trim()||"Player")}
-  else if(m.t==="err"){st(m.d);try{ws.close()}catch(x){}}}}
-function render(d){last=d;$("rc").textContent=d.code;
- const ish=d.host===me,P=!!d.pub;
- ["pubhd"].forEach(i=>$(i).style.display=P?"block":"none");["priv","mset","rsg"].forEach(i=>$(i).style.display=P?"none":"");$("lt").style.display=P?"none":"";
- if(P){pubEnd=Date.now()+(d.left||0);pubTick();if(!pubT)pubT=setInterval(pubTick,500)}else if(pubT){clearInterval(pubT);pubT=null}
- $("cnt").textContent=P?"Real players: "+d.players.length+" / 8"+(d.players.length<8?" · "+(8-d.players.length)+" bot slot(s) will be filled":" · Full!"):"Real players: "+d.players.length+" + Bots: "+d.bots.length+" = "+(d.players.length+d.bots.length)+" / 8";
- $("pls").innerHTML=d.players.map(p=>`<div class="pl"><span><i class="av" style="background:hsl(${[...p.name].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360},70%,62%)">${esc(p.name.slice(0,1).toUpperCase())}</i>${esc(p.name)}${p.id===me?" (you)":""} ${p.id===d.host&&!P?'<b class="host">HOST</b>':""}</span><span class="${p.ready?"ok":"no"}">${P?"IN":p.ready?"READY":"not ready"}</span></div>`).join("")
-  +d.bots.map(n=>`<div class="pl"><span class="bot"><i class="av" style="background:#6b7a90">🤖</i>${esc(n)} (bot)</span><span class="ok">READY</span></div>`).join("");
- $("hc").style.display=ish&&d.phase==="lobby"&&!P?"block":"none";
- $("sg").disabled=!(ish&&d.phase==="lobby"&&d.players.every(p=>p.ready));
- $("rd").disabled=d.phase!=="lobby";$("rd").textContent=rdy?"Unready":"Ready";const c=d.cfg||{};$("cwx").value=c.wx||"sunny";$("cmd").value=c.mode||"classic";$("chw").checked=!!c.hw;$("ccy").checked=!!c.cyc;["cwx","cmd","chw","ccy"].forEach(i=>$(i).disabled=!(ish&&d.phase==="lobby"))}
-const QP=new URLSearchParams(location.search);
-$("sh").onclick=async()=>{const code=$("rc").textContent,url=location.origin+location.pathname+"?room="+code,text="Join my School Hide & Seek room! Code: "+code;try{if(navigator.share)await navigator.share({title:"School Hide & Seek",text,url});else{await navigator.clipboard.writeText(text+" "+url);st("Link copied!")}}catch(e){}};
-if(QP.get("again")&&QP.get("id")&&QP.get("room")){$("nm").value=QP.get("name")||$("nm").value;go(false,{code:QP.get("room").toUpperCase(),id:QP.get("id")})}else if(QP.get("room"))$("cd").value=QP.get("room").toUpperCase();
-if(QP.get("public"))setTimeout(()=>go(false,null,true),150);
-$("cr").onclick=()=>go(true);$("jn").onclick=()=>go(false);$("pm").onclick=()=>go(false,null,true);
-$("lv").onclick=()=>{window.leaving=true;try{ws.close()}catch(e){}if(pubT){clearInterval(pubT);pubT=null}$("lob").style.display="none";$("home").style.display="block";st("Left the public match");setTimeout(()=>{window.leaving=false},300)};
-$("rd").onclick=()=>{rdy=!rdy;send("ready",{v:rdy})};$("sg").onclick=()=>send("start",{});
-$("ab").onclick=()=>last&&send("bots",{n:last.bots.length+1});
-$("rb").onclick=()=>last&&send("bots",{n:last.bots.length-1});
-const sendCfg=()=>send("cfg",{wx:$("cwx").value,mode:$("cmd").value,hw:$("chw").checked?1:0,cyc:$("ccy").checked?1:0});$("cwx").onchange=$("cmd").onchange=$("chw").onchange=$("ccy").onchange=sendCfg;
-</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
+// The lobby now lives inside game.html (3D squad lobby). Old links keep working.
+var p=new URLSearchParams(location.search),q=new URLSearchParams();
+if(p.get('public'))q.set('public','1');
+else if(p.get('room')&&p.get('id')&&p.get('again')){q.set('lobby',p.get('room'));q.set('lid',p.get('id'));if(p.get('name'))q.set('name',p.get('name'))}
+else if(p.get('room'))q.set('join',p.get('room'));
+location.replace('game.html'+(q.toString()?'?'+q.toString():''));
+</script></body></html>

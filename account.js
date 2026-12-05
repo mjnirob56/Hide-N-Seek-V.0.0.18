@@ -19,10 +19,14 @@
       .then(function (r) { if (to) clearTimeout(to); return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .catch(function () { if (to) clearTimeout(to); return { ok: false, status: 0, j: { error: 'Server not reachable. It may be waking up - wait a minute and try again.' } }; });
   }
-  function adopt(j) { A.token = j.token || A.token; A.user = j.user; A.info = { user: j.user, level: j.level, stats: j.stats, profile: j.profile, created: j.created }; persist(); fire(); }
+    var BK = 'shs_acct_bk';
+  A.backup = function () { try { var b = JSON.parse(ls().getItem(BK) || 'null'); return b && b.user ? b : null; } catch (e) { return null; } };
+  function adopt(j) { A.token = j.token || A.token; A.user = j.user; try { ls().setItem(BK, JSON.stringify({ user: j.user, profile: j.profile || {}, at: Date.now() })); } catch (e) { } A.info = { user: j.user, level: j.level, stats: j.stats, profile: j.profile, created: j.created }; persist(); fire(); }
 
   A.register = function (user, pass, profile) { return call('/api/register', 'POST', { user: user, pass: pass, profile: profile || {} }).then(function (r) { if (r.ok) adopt(r.j); return r; }); };
   A.login = function (user, pass) { return call('/api/login', 'POST', { user: user, pass: pass }).then(function (r) { if (r.ok) adopt(r.j); return r; }); };
+  // the server forgot this account (free hosting reset): create it again with the SAME name and the password just typed, from the copy on this device
+  A.restore = function (user, pass) { var b = A.backup(); if (!b || String(b.user).toLowerCase() !== String(user).toLowerCase()) return Promise.resolve({ ok: false, status: 0, j: { error: 'No saved copy of this account on this device' } }); return A.register(b.user, pass, b.profile); };
   A.me = function () {
     if (!A.token) return Promise.resolve({ ok: false, status: 401, j: { error: 'Not logged in' } });
     return call('/api/me', 'GET').then(function (r) { if (r.ok) adopt(r.j); else if (r.status === 401) A.clear(); return r; });

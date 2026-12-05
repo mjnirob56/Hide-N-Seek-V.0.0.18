@@ -12,9 +12,58 @@ const path = require("path");
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "accounts.json");
 let DB = { users: {}, tokens: {} }; // users[name_lower] = {name, salt, hash, created, profile, stats}; tokens[token] = name_lower
-try { fs.mkdirSync(DATA_DIR, { recursive: true }); DB = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); DB.users = DB.users || {}; DB.tokens = DB.tokens || {}; } catch (e) { /* first start or unreadable file: start empty */ }
+// ---- PERMANENT STORAGE. Render FREE wipes the disk whenever the server sleeps/restarts, so accounts are also stored in a private GitHub repo
+// (set GH_TOKEN + GH_REPO in Render). Without them the data lives only in a local file and is LOST on every restart.
+const GHT = process.env.GH_TOKEN || "", GHR = process.env.GH_REPO || "", GHP = process.env.GH_PATH || "accounts.json", GHB = process.env.GH_BRANCH || "";
+const GHA = (process.env.GH_API || "https://api.github.com").replace(/\/$/, ""), GHD = Number(process.env.GH_DEBOUNCE_MS) || 5000, GHRETRY = Number(process.env.GH_RETRY_MS) || 15000;
+const GH_ON = !!(GHT && GHR);
+let dbReady = false, dbDirty = false, ghSha = null, ghBusy = false, ghTimer = null;
+const ghH = () => ({ Authorization: "Bearer " + GHT, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "shs-server" });
+const ghUrl = () => GHA + "/repos/" + GHR + "/contents/" + GHP.split("/").map(encodeURIComponent).join("/");
+async function ghGet() {
+  const u = ghUrl() + (GHB ? "?ref=" + encodeURIComponent(GHB) : ""), r = await fetch(u, { headers: ghH() });
+  if (r.status === 404) return { missing: true };
+  if (!r.ok) throw new Error("GitHub GET " + r.status);
+  const j = await r.json(); let txt;
+  if (j.content && j.encoding === "base64") txt = Buffer.from(j.content, "base64").toString("utf8");
+  else { const r2 = await fetch(u, { headers: Object.assign(ghH(), { Accept: "application/vnd.github.raw+json" }) }); if (!r2.ok) throw new Error("GitHub RAW " + r2.status); txt = await r2.text(); }
+  return { sha: j.sha, txt };
+}
+async function ghPut(txt, retry) {
+  const body = { message: "accounts " + new Date().toISOString(), content: Buffer.from(txt).toString("base64") };
+  if (ghSha) body.sha = ghSha; if (GHB) body.branch = GHB;
+  const r = await fetch(ghUrl(), { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, ghH()), body: JSON.stringify(body) });
+  if ((r.status === 409 || r.status === 422) && !retry) { const g = await ghGet(); ghSha = g.missing ? null : g.sha; return ghPut(txt, true); }
+  if (!r.ok) throw new Error("GitHub PUT " + r.status);
+  const j = await r.json(); ghSha = (j.content && j.content.sha) || ghSha;
+}
+async function ghFlush() {
+  clearTimeout(ghTimer); ghTimer = null;
+  if (!GH_ON || !dbReady || !dbDirty) return;
+  if (ghBusy) { ghTimer = setTimeout(ghFlush, 1500); return; }
+  ghBusy = true; dbDirty = false;
+  try { await ghPut(JSON.stringify(DB)); }
+  catch (e) { dbDirty = true; console.log("github save failed:", e.message, "- will retry"); ghTimer = setTimeout(ghFlush, GHRETRY); }
+  finally { ghBusy = false; if (dbDirty && !ghTimer) ghTimer = setTimeout(ghFlush, GHD); }
+}
+const normDB = (d) => { d = d && typeof d === "object" ? d : {}; d.users = d.users || {}; d.tokens = d.tokens || {}; return d; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function loadDB() {
+  let local = null;
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); local = normDB(JSON.parse(fs.readFileSync(DB_FILE, "utf8"))); } catch (e) { /* no local file */ }
+  if (!GH_ON) { DB = local || normDB(null); dbReady = true; console.log("WARNING: GH_TOKEN/GH_REPO not set - accounts are stored on the local disk only and are LOST when the server restarts."); return; }
+  for (let i = 0; ; i++) {
+    try {
+      const g = await ghGet();
+      if (g.missing) { ghSha = null; DB = local || normDB(null); dbDirty = true; } else { ghSha = g.sha; DB = normDB(JSON.parse(g.txt)); }
+      dbReady = true; console.log("Accounts loaded from GitHub: " + Object.keys(DB.users).length + " users"); if (dbDirty) ghTimer = setTimeout(ghFlush, 500); return;
+    } catch (e) { console.log("github load failed:", e.message); await wait(Math.min(15000, 1500 * (i + 1))); } // never start empty and overwrite the saved accounts
+  }
+}
 let dbT = null;
-const saveDB = () => { clearTimeout(dbT); dbT = setTimeout(() => { try { const tmp = DB_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(DB)); fs.renameSync(tmp, DB_FILE); } catch (e) { console.log("db save failed", e.message); } }, 400); };
+const writeLocal = () => { try { fs.mkdirSync(DATA_DIR, { recursive: true }); const tmp = DB_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(DB)); fs.renameSync(tmp, DB_FILE); } catch (e) { console.log("db save failed", e.message); } };
+const saveDB = () => { dbDirty = true; clearTimeout(dbT); dbT = setTimeout(writeLocal, 400); if (GH_ON && !ghTimer) ghTimer = setTimeout(ghFlush, GHD); };
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, async () => { writeLocal(); try { if (GH_ON && dbReady && dbDirty) { dbDirty = false; await ghPut(JSON.stringify(DB)); } } catch (e) { console.log("final github save failed", e.message); } process.exit(0); });
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
 const newStats = () => ({ matches: 0, wins: 0, seekerMatches: 0, seekerWins: 0, hiderMatches: 0, hiderWins: 0, tags: 0, xp: 0 });
 const levelOf = (xp) => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 40));
@@ -24,7 +73,7 @@ const cleanProfile = (p) => {
   const o = {};
   if (typeof p.name === "string") o.name = p.name.slice(0, 12);
   if (p.look && typeof p.look === "object") { const j = JSON.stringify(p.look); if (j.length < 1500) o.look = JSON.parse(j); }
-  if (typeof p.face === "string" && p.face.length < 12000 && (p.face === "" || p.face.startsWith("data:image/"))) o.face = p.face;
+  if (typeof p.face === "string" && p.face.length < 8000 && (p.face === "" || p.face.startsWith("data:image/"))) o.face = p.face;
   if (p.settings && typeof p.settings === "object") { const j = JSON.stringify(p.settings); if (j.length < 3000) o.settings = JSON.parse(j); }
   if (typeof p.avatar === "string") o.avatar = p.avatar.slice(0, 4);
   if (typeof p.glb === "number") o.glb = p.glb ? 1 : 0;
@@ -42,6 +91,8 @@ function api(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
   const body = (cb) => { let b = ""; req.on("data", (c) => { b += c; if (b.length > 40000) { req.destroy(); } }); req.on("end", () => { let d = {}; try { d = JSON.parse(b || "{}"); } catch (e) { return J(400, { error: "Bad request" }); } cb(d); }); };
   const p = url.pathname;
+  if (p === "/api/health") return J(200, { ok: 1, persist: GH_ON ? "github" : "local-disk-only", ready: dbReady, users: Object.keys(DB.users).length });
+  if (!dbReady) return J(503, { error: "Account server is starting. Try again in a moment." });
   if (p === "/api/top" && req.method === "GET") {
     const arr = Object.values(DB.users).map((u) => ({ name: u.name, xp: (u.stats || {}).xp || 0, wins: (u.stats || {}).wins || 0, matches: (u.stats || {}).matches || 0, avatar: (u.profile || {}).avatar || "" })).sort((a, b) => b.xp - a.xp).slice(0, 20).map((u) => Object.assign(u, { level: levelOf(u.xp) }));
     return J(200, { top: arr });
@@ -59,9 +110,9 @@ function api(req, res) {
   if (p === "/api/login" && req.method === "POST") return body((d) => {
     if (limited(ip)) return J(429, { error: "Too many attempts, wait a few minutes" });
     const key = String(d.user || "").trim().toLowerCase(), u = DB.users[key];
-    if (!u) return J(401, { error: "Wrong username or password" });
+    if (!u) return J(401, { error: "Account not found. The server may have been reset: register again, or restore this account from this device.", code: "nouser" });
     let ok = false; try { ok = crypto.timingSafeEqual(Buffer.from(hashPw(d.pass, u.salt), "hex"), Buffer.from(u.hash, "hex")); } catch (e) { }
-    if (!ok) return J(401, { error: "Wrong username or password" });
+    if (!ok) return J(401, { error: "Wrong username or password", code: "badpass" });
     const token = newToken(key); saveDB(); J(200, Object.assign({ token }, publicUser(u)));
   });
   if (p === "/api/me" && req.method === "GET") { const u = userFromReq(req); return u ? J(200, publicUser(u)) : J(401, { error: "Not logged in" }); }
@@ -339,3 +390,4 @@ setInterval(() => {
 }, 25000);
 server.listen(process.env.PORT || 2567);
 console.log("Server listening");
+loadDB();

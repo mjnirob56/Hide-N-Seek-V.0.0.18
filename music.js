@@ -148,6 +148,8 @@
     nowMs = nowMs || Date.now();
     if (!s || !s.ph || s.ph === 'menu' || s.ph === 'load') return 'menu';
     if (s.ph === 'end') return s.won ? 'win' : 'lose';
+    if (s.ovl) return 'menu';                          // settings / options open: music plays
+    if (s.mm !== true) return 'off';                   // while a match runs: no music (only footsteps, item sounds, ambience)
     if (s.ph === 'rps' || s.ph === 'hide') return 'hide';
     if (s.ph === 'play') {
       if (s.t != null && s.t <= 60) return s.hard ? 'hardchase' : 'final';
@@ -161,7 +163,8 @@
     nowMs = nowMs || Date.now();
     var ended = !!(s && s.ph === 'end'); if (!ended) MUS._jd = false;
     var want = MUS.pick(s, nowMs);
-    if (ended && MUS._jd) want = 'menu';               // the jingle was already played for this match end
+    if (ended && MUS._jd) want = 'menu';
+    if (want === 'off') { MUS._want = 'off'; if (MUS.running || MUS.theme) MUS.stop(); return 'off'; }               // the jingle was already played for this match end
     MUS._want = want;
     if (!MUS.ctx || want === MUS.theme) return want;
     var jingle = want === 'win' || want === 'lose';

@@ -1,25 +1,31 @@
 School Hide & Seek - deploy notes (NH Nirob)
 
-FILES TO UPLOAD TO GITHUB (repo root): game.html index.html server.js package.json manifest.webmanifest sw.js
-  music.js account.js  img/ (4 jpg)  icon-192.png icon-512.png logo.png cover.jpg  char_boy.glb char_girl.glb
+FILES (GitHub repo root): game.html index.html server.js package.json manifest.webmanifest sw.js music.js account.js
+  img/ (4 jpg)  icon-192.png icon-512.png icon-maskable-512.png logo.png cover.jpg char_boy.glb char_girl.glb
+  .github/workflows/android.yml (optional, builds the APK)
 
-ACCOUNTS
-- Server stores accounts in data/accounts.json (passwords are salted+hashed with scrypt).
-- Render FREE web services have a temporary disk: the file is erased on every redeploy/restart,
-  so online accounts can be lost. Your device keeps a local copy of the character/settings, and a
-  logged-in user re-uploads it on the next save, but stats/rank would be lost.
-- For permanent accounts: add a Render Disk (paid) and set the env var DATA_DIR to its mount path,
-  or move the data to a free external database later.
-- Optional env vars: PORT, DATA_DIR, PUBLIC_WAIT_MS (default 60000), PUBLIC_FULL_MS (default 3000).
-
-MUSIC: made in the browser (WebAudio), no audio files. Themes: menu, hide, play, chase, final, win, lose.
+=== IMPORTANT: PERMANENT ACCOUNTS (do this once) ===
+Render FREE erases the server disk every time the server sleeps (15 min idle) or restarts, so accounts saved on the disk
+disappear. The server can store accounts in a PRIVATE GitHub repo instead:
+ 1. GitHub > + > New repository > name: shs-data > Private > create.
+ 2. GitHub > your profile picture > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate.
+    Repository access: Only select repositories > shs-data.  Permissions > Repository > Contents: Read and write.
+    Generate token and COPY it (shown once).
+ 3. Render > your service > Environment > Add environment variables:
+      GH_TOKEN = (the token you copied)
+      GH_REPO  = mjnirob56/shs-data
+    Save. Render redeploys.
+ 4. Check: open https://school-hide-seek.onrender.com/api/health  -> it must show "persist":"github" and "ready":true.
+    If it shows "local-disk-only" the variables are missing/wrong.
+Accounts are then stored in shs-data/accounts.json (passwords are hashed, never plain text).
+Optional variables: GH_PATH, GH_BRANCH, GH_DEBOUNCE_MS (5000), DATA_DIR, PUBLIC_WAIT_MS (60000), PUBLIC_FULL_MS (3000).
+Old accounts that were already lost cannot be recovered; players can use "Restore my account" on the phone that still has the
+saved character (login page shows it when the server says "Account not found").
 
 ANDROID APP (APK)
-Way 1 (real APK, phone only): in the GitHub repo tap Add file > Create new file, name it exactly
-  .github/workflows/android.yml   and paste the whole content of android.yml (it is also in the zip).
-  Commit. Open the Actions tab: "Build Android APK" runs by itself (about 5-8 minutes).
-  When it is green: repo > Releases > "Android APK (latest)" > download SchoolHideSeek.apk > install
-  (allow "install unknown apps" for your browser when Android asks).
-  The app is a full-screen WebView of the GitHub Pages site, so game updates arrive without a new APK.
-  Re-run: Actions > Build Android APK > Run workflow.
-Way 2 (no build): Chrome > menu > Install app (or the Install app button on the home screen).
+Way 1: in the GitHub repo tap Add file > Create new file, name it exactly  .github/workflows/android.yml  and paste android.yml.
+  Commit. Open Actions > Build Android APK. When green: Releases > Android APK (latest) > SchoolHideSeek.apk > install.
+Way 2: Chrome > menu > Install app.
+
+AUDIO: no music while a match is running (default). Music plays in Home / lobby / Settings (also in-game Settings).
+  Optional "Music during matches" setting in Settings. Footsteps, item sounds and ambience play during matches.

@@ -74,12 +74,12 @@ const cleanProfile = (p) => {
   if (typeof p.name === "string") o.name = p.name.slice(0, 12);
   if (p.look && typeof p.look === "object") { const j = JSON.stringify(p.look); if (j.length < 1500) o.look = JSON.parse(j); }
   if (typeof p.face === "string" && p.face.length < 8000 && (p.face === "" || p.face.startsWith("data:image/"))) o.face = p.face;
-  if (p.settings && typeof p.settings === "object") { const j = JSON.stringify(p.settings); if (j.length < 3000) o.settings = JSON.parse(j); }
+  if (p.settings && typeof p.settings === "object") { const j = JSON.stringify(p.settings); if (j.length < 8000) o.settings = JSON.parse(j); }
   if (typeof p.avatar === "string") o.avatar = p.avatar.slice(0, 4);
   if (typeof p.glb === "number") o.glb = p.glb ? 1 : 0;
   return o;
 };
-const publicUser = (u) => ({ user: u.name, profile: u.profile || {}, stats: Object.assign(newStats(), u.stats || {}), level: levelOf((u.stats || {}).xp || 0), created: u.created });
+const publicUser = (u) => ({ user: u.name, profile: u.profile || {}, stats: Object.assign(newStats(), u.stats || {}), level: levelOf((u.stats || {}).xp || 0), created: u.created, history: (u.history || []).slice(0, 30) });
 const rate = new Map(); // ip -> [timestamps] ; 12 auth tries / 5 min
 const limited = (ip) => { const n = Date.now(), a = (rate.get(ip) || []).filter((t) => n - t < 300000); a.push(n); rate.set(ip, a); return a.length > 12; };
 function newToken(key) { const t = crypto.randomBytes(24).toString("hex"); DB.tokens[t] = key; const mine = Object.keys(DB.tokens).filter((k) => DB.tokens[k] === key); if (mine.length > 6) for (const k of mine.slice(0, mine.length - 6)) delete DB.tokens[k]; return t; }
@@ -138,7 +138,11 @@ function recordResult(r, winner) {
     const seeker = x.id === r.seeker, won = (winner === "s") === seeker;
     st.matches++; st.xp += 15; if (seeker) { st.seekerMatches++; if (won) st.seekerWins++; } else { st.hiderMatches++; if (won) st.hiderWins++; }
     if (won) { st.wins++; st.xp += 35; }
-    st.xp += Math.min(40, (r.tags && r.tags[x.id]) || 0) * 5; st.tags += (r.tags && r.tags[x.id]) || 0;
+    const tg = (r.tags && r.tags[x.id]) || 0, before = st.xp - 15 - (won ? 35 : 0);
+    st.xp += Math.min(40, tg) * 5; st.tags += tg;
+    const u = DB.users[key]; u.history = u.history || [];
+    u.history.unshift({ t: Date.now(), role: seeker ? "s" : "h", won: !!won, tags: tg, xp: st.xp - before, mode: (r.cfg && r.cfg.mode) || "classic", n: (r.roster || []).length, real: (r.roster || []).filter((q) => !q.bot).length });
+    if (u.history.length > 30) u.history.length = 30;
   }
   saveDB();
 }
@@ -327,8 +331,9 @@ wss.on("connection", (ws) => {
         if (r.players.size + r.bots >= 8) r.bots--;
       }
       ws.room = r;
-      r.players.set(ws.id, { id: ws.id, name, ready: false, ws, acct: acctOf(d.tok), look: cleanLook(d.look), av: String(d.av || "").slice(0, 4) });
+      r.players.set(ws.id, { id: ws.id, name, ready: !!r.pub, ws, acct: acctOf(d.tok), look: cleanLook(d.look), av: String(d.av || "").slice(0, 4) });
       if (!r.host) r.host = ws.id;
+      if (r.pub && r.players.size >= 8) pubSchedule(r, FULL_DELAY);
       send(ws, "joined", { id: ws.id });
       sync(r);
       return;
